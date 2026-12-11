@@ -147,7 +147,7 @@ if __name__ == "__main__":
 
     # Define API scatterers grid:
     ang_step = .5
-    radius_step = .25e-3
+    radius_step = 1e-3
 
     radius_span = np.arange(10e-3, 70e-3, radius_step)
     ang_span = np.radians(np.arange(-45, 45 + ang_step, ang_step))

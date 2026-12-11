@@ -46,9 +46,10 @@ DATA_PATH = PROJECT_ROOT / "data" / "experiment_1"
 COMPUTE_SIM_RESULTS = True
 COMPUTE_EXP_RESULTS = True
 SAVE_FIGS = True
+cm = 1 / 2.54
 
 def plot_sscan(sscan_db, tbeg, tend):
-    cm = 1 / 2.54
+
     fig, ax = plt.subplots(figsize=(6. * cm, 5 * cm))
 
 
@@ -98,6 +99,34 @@ def plot_cropped(sscan, tbeg: float, tend: float, tbeg_crop: float, tend_crop: f
             fig_path.mkdir(parents=True)
 
         plt.savefig(fig_path / fig_name, bbox_inches='tight', dpi=300)
+        plt.close()
+    else:
+        plt.show(block=True)
+
+def plot_fancy_cropped(sscan, tbeg: float, tend: float, tbeg_crop: float, tend_crop: float, abeg, aend, angle_rad=0, inspection_type="experimental"):
+    fig, ax = plt.subplots(1, 1, figsize=(6. * cm, 5 * cm))
+
+    extent = (np.degrees(focus_alpha_min), np.degrees(focus_alpha_max), tend * 1e6, tbeg * 1e6)
+    im = ax.imshow(sscan, vmin=0, vmax=1, extent=extent, cmap="YlGnBu", aspect='auto')
+
+    ax.set_ylim([tend_crop * 1e6, tbeg_crop * 1e6])
+    ax.set_xlim([abeg, aend])
+    ax.set_xticks([-10, -5, 0, 5, 10])
+    ax.set_yticks([57, 57.5, 58, 58.5])
+    ax.set_xlabel("Angular position / (degrees)")
+    ax.set_ylabel(r"Time / $\mathrm{(\mu s)}$")
+    cbar = plt.colorbar(im)
+    cbar.set_ticks([0, .25, .5, .75, 1.])
+    plt.tight_layout()
+
+    if SAVE_FIGS:
+        fig_name =  f"sscan_cropped_{delay_law_type}_with_axis.png"
+
+        fig_path = FIGS_PATH
+        if not fig_path.exists():
+            fig_path.mkdir(parents=True)
+
+        plt.savefig(FIGS_PATH / fig_name, bbox_inches='tight', dpi=300)
         plt.close()
     else:
         plt.show(block=True)
@@ -225,7 +254,7 @@ if __name__ == "__main__":
                     x_reflector[i], z_reflector[i], simulation, delay_law)
                 sscan_env = envelope(sscan, axis=0)[..., 0]
 
-                if i == 0:
+                if reflector_angular_position[i] == 0:
                     ref_amplitude = sscan_env.max()
                     print(ref_amplitude)
 
@@ -239,6 +268,14 @@ if __name__ == "__main__":
                              tbeg_crop=57e-6, tend_crop=58.8e-6,
                              inspection_type="simulated", angle_rad=theta_scatterer
                              )
+
+                if reflector_angular_position[i] == 0:
+                    plot_fancy_cropped(sscan_env / ref_amplitude,
+                                 tbeg=simulation.gate_start, tend=simulation.gate_end,
+                                 abeg=np.degrees(theta_scatterer)-14, aend=np.degrees(theta_scatterer)+14,
+                                 tbeg_crop=57e-6, tend_crop=58.8e-6,
+                                 inspection_type="simulated", angle_rad=theta_scatterer
+                     )
 
 
     #%% Compute the **Experimental** results:
@@ -269,7 +306,6 @@ if __name__ == "__main__":
                 time_shift = -1.5e-6
 
 
-
                 if delay_law_type == "plane_wave":
                     tbeg_crop = 58.06e-6 - 1.8e-6 / 2
                     tend_crop = tbeg_crop + 1.8e-6
@@ -277,7 +313,7 @@ if __name__ == "__main__":
                     tbeg_crop = 57.45e-6
                     tend_crop = tbeg_crop + 1.8e-6
 
-                if i == 0:
+                if theta_scatterer == 0:
                     delta_ang = np.radians(14)
                     row1, row2 = np.searchsorted(time_grid, tbeg_crop), np.searchsorted(time_grid, tend_crop)
                     col1, col2 = np.searchsorted(focus_angle, theta_scatterer - delta_ang), np.searchsorted(focus_angle, theta_scatterer + delta_ang)
@@ -286,8 +322,15 @@ if __name__ == "__main__":
 
                 sscan_db = np.log10(sscan_env / ref_amplitude + 1E-6)
 
-                if i == 0 and delay_law_type == "focused_wave":
+                if np.degrees(theta_scatterer) == 0:
                     plot_sscan(sscan_env / ref_amplitude, tbeg=time_grid[0], tend=time_grid[-1])
+
+                    plot_fancy_cropped(sscan_env / ref_amplitude,
+                             tbeg=time_grid[0], tend=time_grid[-1],
+                             abeg=np.degrees(theta_scatterer) - 14, aend=np.degrees(theta_scatterer) + 14,
+                             tbeg_crop=tbeg_crop, tend_crop=tend_crop,
+                             inspection_type="experimental", angle_rad=theta_scatterer
+                             )
 
 
                 plot_cropped(sscan_env / ref_amplitude,
@@ -297,7 +340,6 @@ if __name__ == "__main__":
                              inspection_type="experimental", angle_rad=theta_scatterer
                              )
 
-    cm = 1 / 2.54
     fig, ax = plt.subplots(figsize=(0.125, 4.7 * cm))
 
     norm = matplotlib.colors.Normalize(vmin=0, vmax=1)

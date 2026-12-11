@@ -264,3 +264,67 @@ for name, pw, fw in [
     print(f"{name}:")
     print(f"  Plane wave:   RMSE = {pw[0]:.4g}, MAPE = {pw[1]:.2f}%")
     print(f"  Focused wave: RMSE = {fw[0]:.4g}, MAPE = {fw[1]:.2f}%")
+
+
+#%%
+
+from matplotlib.lines import Line2D
+import matplotlib.pyplot as plt
+
+# Legend handles
+legend_elements = [
+    Line2D(
+        [0], [0],
+        color='#FF1F5B',
+        lw=2,
+        linestyle='-',
+        label='Plane wave (simulation)'
+    ),
+    Line2D(
+        [0], [0],
+        color='#FF1F5B',
+        lw=1,
+        linestyle='-',
+        marker='x',
+        markersize=4,
+        label='Plane wave (experiment)'
+    ),
+    Line2D(
+        [0], [0],
+        color='k',
+        lw=2,
+        linestyle='-',
+        label='Focused wave (simulation)'
+    ),
+    Line2D(
+        [0], [0],
+        color='k',
+        lw=1,
+        linestyle='-',
+        marker='o',
+        markersize=3,
+        label='Focused wave (experiment)'
+    ),
+]
+
+# Create standalone legend figure
+fig = plt.figure(figsize=(5.23, 0.7))
+
+fig.legend(
+    handles=legend_elements,
+    loc='center',
+    ncol=2,
+    frameon=False,
+    handlelength=2.5,
+    columnspacing=2.0,
+    handletextpad=0.8
+)
+
+plt.savefig(
+    project_root / "figures" / "psf_legend.png",
+    bbox_inches='tight',
+    transparent=True,
+    dpi=300
+)
+
+plt.show()
